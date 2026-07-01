@@ -1,0 +1,842 @@
+<!-- templates/index.html -->
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>薪资追踪</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f5f3ef;
+            --surface: #ffffff;
+            --surface-alt: #faf9f7;
+            --border: #e2ddd5;
+            --border-light: #ede9e3;
+            --accent: #1a6b4a;
+            --accent-light: #e8f5ee;
+            --accent-hover: #145a3d;
+            --danger: #c44;
+            --danger-light: #fef0f0;
+            --warning: #b8860b;
+            --warning-light: #fdf8e8;
+            --text: #2c2418;
+            --text-muted: #8a7e72;
+            --text-light: #b0a596;
+            --shadow-sm: 0 1px 3px rgba(44,36,24,0.06);
+            --shadow-md: 0 4px 16px rgba(44,36,24,0.08);
+            --shadow-lg: 0 8px 32px rgba(44,36,24,0.1);
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 24px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: var(--shadow-sm);
+        }
+        .header-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+        .header h1 span { color: var(--accent); }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+        .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+        .btn-ghost:hover { background: var(--surface-alt); color: var(--text); }
+        .btn-danger { background: var(--danger-light); color: var(--danger); }
+        .btn-danger:hover { background: var(--danger); color: #fff; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+        /* ===== SUMMARY CARDS ===== */
+        .summary-row {
+            max-width: 1200px;
+            margin: 28px auto 0;
+            padding: 0 32px;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 16px;
+        }
+        .summary-card {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            box-shadow: var(--shadow-sm);
+        }
+        .summary-card .label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 8px;
+        }
+        .summary-card .value {
+            font-family: 'DM Mono', monospace;
+            font-size: 26px;
+            font-weight: 500;
+        }
+        .summary-card .unit { font-size: 13px; color: var(--text-light); margin-left: 4px; }
+        .summary-card.highlight { background: var(--accent); border-color: var(--accent); }
+        .summary-card.highlight .label,
+        .summary-card.highlight .value,
+        .summary-card.highlight .unit { color: #fff; }
+        .summary-card.warning .value { color: var(--warning); }
+
+        /* ===== MAIN / TABLE ===== */
+        .main {
+            max-width: 1200px;
+            margin: 28px auto;
+            padding: 0 32px 60px;
+        }
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .section-title { font-size: 16px; font-weight: 500; }
+        .table-wrap {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            overflow-x: auto;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            background: var(--surface-alt);
+            padding: 14px 18px;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            text-align: left;
+            border-bottom: 1px solid var(--border-light);
+            white-space: nowrap;
+        }
+        tbody td {
+            padding: 16px 18px;
+            font-size: 14px;
+            border-bottom: 1px solid var(--border-light);
+            vertical-align: middle;
+        }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr { transition: background 0.15s ease; }
+        tbody tr:hover { background: var(--surface-alt); }
+
+        .month-cell { font-weight: 500; font-size: 15px; }
+        .month-cell small { display: block; font-size: 11px; color: var(--text-light); font-weight: 400; margin-top: 2px; }
+        .money { font-family: 'DM Mono', monospace; font-size: 14px; }
+        .money.total { font-weight: 500; }
+        .money.deduct { color: var(--danger); }
+        .money.remains { color: var(--accent); font-weight: 500; }
+        .money.remains.zero { color: var(--text-light); font-weight: 400; }
+
+        /* ===== BADGES ===== */
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+        .badge-paid { background: var(--accent-light); color: var(--accent); }
+        .badge-partial { background: var(--warning-light); color: var(--warning); }
+        .badge-unpaid { background: var(--danger-light); color: var(--danger); }
+
+        /* ===== BATCH PILLS ===== */
+        .batch-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .batch-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            font-family: 'DM Mono', monospace;
+            font-size: 12px;
+        }
+        .batch-pill .pill-label {
+            color: var(--text-muted);
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 11px;
+        }
+        .batch-pill .pill-del {
+            cursor: pointer;
+            color: var(--text-light);
+            margin-left: 2px;
+            transition: color 0.15s;
+        }
+        .batch-pill .pill-del:hover { color: var(--danger); }
+        .add-batch-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 20px;
+            border: 1px dashed var(--border);
+            background: transparent;
+            color: var(--text-light);
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .add-batch-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+
+        .progress-bar {
+            width: 60px;
+            height: 4px;
+            background: var(--border-light);
+            border-radius: 2px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+            margin-left: 8px;
+        }
+        .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.4s ease; }
+        .row-actions { display: flex; gap: 6px; opacity: 0; transition: opacity 0.15s; }
+        tbody tr:hover .row-actions { opacity: 1; }
+        .note-text { font-size: 12px; color: var(--text-light); max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* ===== MODAL ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(44,36,24,0.4);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            width: 480px;
+            max-width: 92vw;
+            animation: modalIn 0.25s ease;
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: translateY(16px) scale(0.97); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .modal-header { padding: 24px 28px 0; display: flex; align-items: center; justify-content: space-between; }
+        .modal-header h3 { font-size: 17px; font-weight: 600; }
+        .modal-close {
+            width: 32px; height: 32px; border: none;
+            background: var(--surface-alt); border-radius: 8px;
+            font-size: 18px; cursor: pointer; color: var(--text-muted);
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.15s;
+        }
+        .modal-close:hover { background: var(--border); color: var(--text); }
+        .modal-body { padding: 24px 28px; }
+        .modal-footer { padding: 0 28px 24px; display: flex; justify-content: flex-end; gap: 10px; }
+
+        /* ===== FORM ===== */
+        .form-group { margin-bottom: 18px; }
+        .form-group:last-child { margin-bottom: 0; }
+        .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; }
+        .form-label .hint { font-weight: 400; color: var(--text-light); font-size: 12px; }
+        .form-input {
+            width: 100%; padding: 10px 14px;
+            border: 1px solid var(--border); border-radius: var(--radius-sm);
+            font-family: inherit; font-size: 14px; color: var(--text);
+            background: var(--surface-alt); transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+        }
+        .form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(26,107,74,0.1); }
+        .form-input::placeholder { color: var(--text-light); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .form-computed {
+            background: var(--surface-alt); border: 1px solid var(--border-light);
+            border-radius: var(--radius-sm); padding: 14px 16px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .form-computed .fc-label { font-size: 13px; color: var(--text-muted); }
+        .form-computed .fc-value { font-family: 'DM Mono', monospace; font-size: 18px; font-weight: 500; color: var(--accent); }
+
+        .empty-state { padding: 60px 20px; text-align: center; }
+        .empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.3; }
+        .empty-state p { color: var(--text-muted); font-size: 14px; }
+
+        /* ===== TOAST ===== */
+        .toast {
+            position: fixed; bottom: 32px; right: 32px;
+            background: var(--text); color: #fff;
+            padding: 14px 22px; border-radius: var(--radius-sm);
+            font-size: 13px; font-weight: 500;
+            box-shadow: var(--shadow-lg);
+            transform: translateY(20px); opacity: 0;
+            transition: all 0.3s ease; z-index: 2000;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.error { background: var(--danger); }
+
+        @media (max-width: 768px) {
+            .summary-row { grid-template-columns: repeat(2, 1fr); }
+            .form-row { grid-template-columns: 1fr; }
+            .header-inner, .summary-row, .main { padding-left: 16px; padding-right: 16px; }
+        }
+        @media print {
+            body { background: #fff; font-size: 12px; }
+            .header, .section-header, .row-actions,
+            .add-batch-btn, .pill-del, .modal-overlay { display: none !important; }
+            .main { margin: 0; padding: 0; }
+            .summary-row {
+                display: grid !important;
+                grid-template-columns: repeat(5, 1fr);
+                gap: 8px;
+                margin: 12px 0 16px !important;
+                padding: 0 !important;
+            }
+            .summary-card { border: 1px solid #ccc !important; box-shadow: none !important; padding: 10px 12px !important; }
+            .summary-card.highlight { background: #1a6b4a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .table-wrap { box-shadow: none; border: 1px solid #ccc; }
+            thead th { background: #f5f5f5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .pill-date { display: inline !important; color: #888; font-size: 11px; margin-left: 2px; }
+            .batch-pill { border: 1px solid #ccc !important; }
+            .print-title { display: block !important; font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+        }
+        .print-title { display: none; }
+        .pill-date { display: none; }
+    </style>
+</head>
+<body>
+
+<header class="header">
+    <div class="header-inner">
+        <h1><span>薪资</span>追踪</h1>
+        <div style="display:flex;gap:10px;">
+            <button class="btn btn-ghost btn-sm" onclick="openExportModal()">导出</button>
+            <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ 新增月份</button>
+        </div>
+    </div>
+</header>
+
+<div class="summary-row">
+    <div class="summary-card">
+        <div class="label">累计应发（已申报）</div>
+        <div class="value" id="sumTotal">--<span class="unit">元</span></div>
+    </div>
+    <div class="summary-card">
+        <div class="label">已申报已发</div>
+        <div class="value" id="sumPaid">--<span class="unit">元</span></div>
+    </div>
+    <div class="summary-card warning">
+        <div class="label">已申报剩余</div>
+        <div class="value" id="sumRemain">--<span class="unit">元</span></div>
+    </div>
+    <div class="summary-card">
+        <div class="label">未申报已发</div>
+        <div class="value" id="sumUnfiledPaid">--<span class="unit">元</span></div>
+    </div>
+    <div class="summary-card highlight">
+        <div class="label">记录月份数</div>
+        <div class="value" id="sumMonths">--<span class="unit">个</span></div>
+    </div>
+</div>
+
+<div class="main">
+    <div class="print-title">薪资追踪 - 月度工资明细</div>
+    <div class="section-header">
+        <div class="section-title">月度工资明细</div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>实际月份</th>
+                    <th>个税上报工资</th>
+                    <th>扣除项</th>
+                    <th>实际应发</th>
+                    <th>已发放</th>
+                    <th>剩余</th>
+                    <th>状态</th>
+                    <th style="width:70px"></th>
+                </tr>
+            </thead>
+            <tbody id="salaryBody"></tbody>
+        </table>
+        <div class="empty-state" id="emptyState" style="display:none;">
+            <div class="empty-icon">📋</div>
+            <p>暂无工资记录，点击「新增月份」开始</p>
+        </div>
+    </div>
+</div>
+
+<!-- ADD MONTH MODAL -->
+<div class="modal-overlay" id="addModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>新增月度工资</h3>
+            <button class="modal-close" onclick="closeAddModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label class="form-label">实际工资月份</label>
+                <input type="month" class="form-input" id="inputActualMonth" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">个税系统内月份 <span class="hint">（可选）</span></label>
+                    <input type="month" class="form-input" id="inputTaxDisplayMonth">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">个税申报月 <span class="hint">（可选）</span></label>
+                    <input type="month" class="form-input" id="inputMonth">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">个税上报工资 <span class="hint">（可选）</span></label>
+                    <input type="number" class="form-input" id="inputTaxSalary" placeholder="0.00" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">社保扣除</label>
+                    <input type="number" class="form-input" id="inputSocialIns" placeholder="0.00" step="0.01" min="0" value="0">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">已申报税额 <span class="hint">（可选）</span></label>
+                <input type="number" class="form-input" id="inputDeclaredTax" placeholder="0.00" step="0.01" min="0">
+            </div>
+            <div class="form-group">
+                <div class="form-computed">
+                    <span class="fc-label">实际应发</span>
+                    <span class="fc-value" id="computedActual">¥0.00</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">备注</label>
+                <input type="text" class="form-input" id="inputNote" placeholder="可选">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" onclick="closeAddModal()">取消</button>
+            <button class="btn btn-primary" onclick="saveSalary()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- ADD BATCH MODAL -->
+<div class="modal-overlay" id="batchModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>添加发放记录</h3>
+            <button class="modal-close" onclick="closeBatchModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label class="form-label">月份</label>
+                <input type="text" class="form-input" id="batchMonthLabel" readonly style="background:#eee;">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">发放金额</label>
+                    <input type="number" class="form-input" id="inputBatchAmount" placeholder="0.00" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">发放日期</label>
+                    <input type="date" class="form-input" id="inputBatchDate">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">发放方式</label>
+                <input type="text" class="form-input" id="inputBatchMethod" placeholder="银行转账 / 现金 / ...">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" onclick="closeBatchModal()">取消</button>
+            <button class="btn btn-primary" onclick="saveBatch()">确认发放</button>
+        </div>
+    </div>
+</div>
+
+<!-- EXPORT MODAL -->
+<div class="modal-overlay" id="exportModal">
+    <div class="modal" style="width:360px;">
+        <div class="modal-header">
+            <h3>导出数据</h3>
+            <button class="modal-close" onclick="closeExportModal()">&times;</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+            <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="doExport('xlsx')">导出为 Excel (.xlsx)</button>
+            <button class="btn btn-ghost" style="width:100%;justify-content:center;" onclick="doExport('csv')">导出为 CSV (.csv)</button>
+            <button class="btn btn-ghost" style="width:100%;justify-content:center;" onclick="doExport('pdf')">导出为 PDF（打印）</button>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" onclick="closeExportModal()">取消</button>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT MONTH MODAL -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>编辑月度工资</h3>
+            <button class="modal-close" onclick="closeEditModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label class="form-label">实际工资月份</label>
+                <input type="month" class="form-input" id="editActualMonth" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">个税系统内月份 <span class="hint">（可选）</span></label>
+                    <input type="month" class="form-input" id="editTaxDisplayMonth">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">个税申报月 <span class="hint">（可选）</span></label>
+                    <input type="month" class="form-input" id="editMonth">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">个税上报工资 <span class="hint">（可选）</span></label>
+                    <input type="number" class="form-input" id="editTaxSalary" placeholder="0.00" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">社保扣除</label>
+                    <input type="number" class="form-input" id="editSocialIns" placeholder="0.00" step="0.01" min="0" value="0">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">已申报税额 <span class="hint">（可选）</span></label>
+                <input type="number" class="form-input" id="editDeclaredTax" placeholder="0.00" step="0.01" min="0">
+            </div>
+            <div class="form-group">
+                <label class="form-label">备注</label>
+                <input type="text" class="form-input" id="editNote" placeholder="可选">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" onclick="closeEditModal()">取消</button>
+            <button class="btn btn-primary" onclick="saveEdit()">保存</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '';
+
+// ===== API 调用 =====
+async function fetchSalaryList() {
+    const res = await fetch(`${API}/api/salary`);
+    return res.json();
+}
+
+async function fetchSummary() {
+    const res = await fetch(`${API}/api/salary/summary`);
+    return res.json();
+}
+
+async function addMonth(data) {
+    const res = await fetch(`${API}/api/salary`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+    });
+    return res.json();
+}
+
+async function deleteMonth(id) {
+    const res = await fetch(`${API}/api/salary/${id}`, { method: 'DELETE' });
+    return res.json();
+}
+
+async function addPayment(monthId, data) {
+    const res = await fetch(`${API}/api/salary/${monthId}/payment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+    });
+    return res.json();
+}
+
+async function deletePayment(paymentId) {
+    const res = await fetch(`${API}/api/payment/${paymentId}`, { method: 'DELETE' });
+    return res.json();
+}
+
+// ===== 格式化 =====
+function fmt(n) {
+    return '¥' + Number(n).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function getPrevMonth(ym) {
+    const [y, m] = ym.split('-').map(Number);
+    const d = new Date(y, m - 2, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+// ===== 渲染 =====
+async function render() {
+    const [list, summary] = await Promise.all([fetchSalaryList(), fetchSummary()]);
+    const tbody = document.getElementById('salaryBody');
+    const emptyState = document.getElementById('emptyState');
+
+    if (list.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.style.display = 'block';
+    } else {
+        emptyState.style.display = 'none';
+        tbody.innerHTML = list.map(item => {
+            const pct = item.actualAmount > 0 ? Math.min(100, (item.totalPaid / item.actualAmount) * 100) : 0;
+            const statusCls = pct >= 100 ? 'badge-paid' : pct > 0 ? 'badge-partial' : 'badge-unpaid';
+            const statusText = pct >= 100 ? '已结清' : pct > 0 ? '部分发放' : '未发放';
+            const remainCls = item.remaining <= 0 ? 'remains zero' : 'remains';
+
+            return `
+                <tr>
+                    <td>
+                        <div class="month-cell">
+                            ${item.actualMonth || item.recordMonth}
+                            ${item.taxDisplayMonth ? `<small>个税系统：${item.taxDisplayMonth}</small>` : ''}
+                            ${item.recordMonth && item.recordMonth !== item.actualMonth ? `<small>申报月：${item.recordMonth}</small>` : ''}
+                        </div>
+                    </td>
+                    <td style="${item.taxSalary === null ? 'background:var(--warning-light);' : ''}">
+                        ${item.taxSalary !== null
+                            ? `<span class="money">${fmt(item.taxSalary)}</span>`
+                            : `<span class="badge badge-partial">未申报</span>`}
+                    </td>
+                    <td>
+                        <div class="money deduct" style="white-space:nowrap;">-${fmt(item.socialInsurance)} <small style="color:var(--text-light);font-family:inherit;">社保</small></div>
+                        ${item.declaredTax !== null ? `<div class="money deduct" style="white-space:nowrap;">-${fmt(item.declaredTax)} <small style="color:var(--text-light);font-family:inherit;">个税</small></div>` : ''}
+                    </td>
+                    <td><span class="money total">${fmt(item.actualAmount)}</span></td>
+                    <td>
+                        <div class="batch-list">
+                            ${item.batches.map(b => `
+                                <span class="batch-pill" title="${b.paidDate ? '发放日期：' + b.paidDate : ''}">
+                                    <span class="pill-label">第${b.batchNo}批</span>
+                                    ${fmt(b.amount)}
+                                    ${b.paidDate ? `<span class="pill-date">${b.paidDate}</span>` : ''}
+                                    <span class="pill-del" onclick="delPay(${b.id})" title="删除">&times;</span>
+                                </span>
+                            `).join('')}
+                            <button class="add-batch-btn" title="添加批次" onclick="openBatchModal(${item.id}, '${item.actualMonth || item.recordMonth}')">+</button>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="money ${remainCls}">${item.remaining > 0 ? fmt(item.remaining) : '¥0.00'}</span>
+                        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+                    </td>
+                    <td><span class="badge ${statusCls}">${statusText}</span></td>
+                    <td>
+                        <div class="row-actions">
+                            <button class="btn btn-ghost btn-sm" onclick="openEditModal(${item.id})">编辑</button>
+                            <button class="btn btn-danger btn-sm" onclick="delMonth(${item.id})">删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    // Summary
+    document.getElementById('sumTotal').innerHTML = `${fmt(summary.totalActual)}<span class="unit">元</span>`;
+    document.getElementById('sumPaid').innerHTML = `${fmt(summary.filedPaid)}<span class="unit">元</span>`;
+    document.getElementById('sumRemain').innerHTML = `${fmt(summary.totalRemaining)}<span class="unit">元</span>`;
+    document.getElementById('sumUnfiledPaid').innerHTML = `${fmt(summary.unfiledPaid)}<span class="unit">元</span>`;
+    document.getElementById('sumMonths').innerHTML = `${summary.monthCount}<span class="unit">个</span>`;
+}
+
+// ===== MODALS =====
+function openAddModal() {
+    document.getElementById('addModal').classList.add('active');
+    document.getElementById('inputMonth').value = '';
+    document.getElementById('inputActualMonth').value = '';
+    document.getElementById('inputTaxDisplayMonth').value = '';
+    document.getElementById('inputTaxSalary').value = '';
+    document.getElementById('inputSocialIns').value = '0';
+    document.getElementById('inputDeclaredTax').value = '';
+    document.getElementById('inputNote').value = '';
+    document.getElementById('computedActual').textContent = '¥0.00';
+}
+function closeAddModal() { document.getElementById('addModal').classList.remove('active'); }
+
+let currentBatchMonthId = null;
+function openBatchModal(monthId, monthLabel) {
+    currentBatchMonthId = monthId;
+    document.getElementById('batchMonthLabel').value = monthLabel;
+    document.getElementById('inputBatchAmount').value = '';
+    document.getElementById('inputBatchDate').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('inputBatchMethod').value = '';
+    document.getElementById('batchModal').classList.add('active');
+}
+function closeBatchModal() { document.getElementById('batchModal').classList.remove('active'); }
+
+// 实时计算
+document.getElementById('inputTaxSalary').addEventListener('input', updateComputed);
+document.getElementById('inputSocialIns').addEventListener('input', updateComputed);
+function updateComputed() {
+    const tax = parseFloat(document.getElementById('inputTaxSalary').value) || 0;
+    const ins = parseFloat(document.getElementById('inputSocialIns').value) || 0;
+    document.getElementById('computedActual').textContent = `¥${(tax - ins).toFixed(2)}`;
+}
+
+// ===== 操作 =====
+async function saveSalary() {
+    const month = document.getElementById('inputMonth').value;
+    const actualMonth = document.getElementById('inputActualMonth').value || null;
+    const taxDisplayMonth = document.getElementById('inputTaxDisplayMonth').value || null;
+    const tax = parseFloat(document.getElementById('inputTaxSalary').value);
+    const ins = parseFloat(document.getElementById('inputSocialIns').value) || 0;
+    const declaredTax = document.getElementById('inputDeclaredTax').value ? parseFloat(document.getElementById('inputDeclaredTax').value) : null;
+    const note = document.getElementById('inputNote').value.trim();
+
+    if (!actualMonth) { toast('请填写实际工资月份', true); return; }
+
+    const res = await addMonth({ recordMonth: month, actualMonth, taxDisplayMonth, taxSalary: isNaN(tax) ? null : tax, socialInsurance: ins, declaredTax, note });
+    if (res.error) { toast(res.error, true); return; }
+
+    closeAddModal();
+    await render();
+    toast('已保存');
+}
+
+async function saveBatch() {
+    const amount = parseFloat(document.getElementById('inputBatchAmount').value);
+    const date = document.getElementById('inputBatchDate').value;
+    const method = document.getElementById('inputBatchMethod').value.trim();
+
+    if (!amount || !date) { toast('请填写完整信息', true); return; }
+
+    const res = await addPayment(currentBatchMonthId, { amount, paidDate: date, method });
+    if (res.error) { toast(res.error, true); return; }
+
+    closeBatchModal();
+    await render();
+    toast(res.message);
+}
+
+async function delMonth(id) {
+    if (!confirm('确认删除此月份记录？')) return;
+    await deleteMonth(id);
+    await render();
+    toast('已删除');
+}
+
+// ===== 编辑月份 =====
+let currentEditId = null;
+
+function openEditModal(id) {
+    currentEditId = id;
+    // 从当前列表数据里找到该条记录填入表单
+    fetchSalaryList().then(list => {
+        const item = list.find(i => i.id === id);
+        if (!item) return;
+        document.getElementById('editActualMonth').value = item.actualMonth || '';
+        document.getElementById('editTaxDisplayMonth').value = item.taxDisplayMonth || '';
+        document.getElementById('editMonth').value = item.recordMonth || '';
+        document.getElementById('editTaxSalary').value = item.taxSalary !== null ? item.taxSalary : '';
+        document.getElementById('editSocialIns').value = item.socialInsurance || 0;
+        document.getElementById('editDeclaredTax').value = item.declaredTax !== null ? item.declaredTax : '';
+        document.getElementById('editNote').value = item.note || '';
+        document.getElementById('editModal').classList.add('active');
+    });
+}
+
+function closeEditModal() { document.getElementById('editModal').classList.remove('active'); }
+
+async function saveEdit() {
+    const actualMonth = document.getElementById('editActualMonth').value || null;
+    if (!actualMonth) { toast('请填写实际工资月份', true); return; }
+
+    const taxVal = document.getElementById('editTaxSalary').value;
+    const data = {
+        actualMonth,
+        recordMonth: document.getElementById('editMonth').value || null,
+        taxDisplayMonth: document.getElementById('editTaxDisplayMonth').value || null,
+        taxSalary: taxVal !== '' ? parseFloat(taxVal) : null,
+        socialInsurance: parseFloat(document.getElementById('editSocialIns').value) || 0,
+        declaredTax: document.getElementById('editDeclaredTax').value !== '' ? parseFloat(document.getElementById('editDeclaredTax').value) : null,
+        note: document.getElementById('editNote').value.trim(),
+    };
+
+    const res = await fetch(`/api/salary/${currentEditId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+    }).then(r => r.json());
+
+    if (res.error) { toast(res.error, true); return; }
+    closeEditModal();
+    await render();
+    toast('已更新');
+}
+
+async function delPay(paymentId) {
+    if (!confirm('确认删除这笔发放记录？')) return;
+    await deletePayment(paymentId);
+    await render();
+    toast('已删除');
+}
+
+function toast(msg, isError = false) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast' + (isError ? ' error' : '');
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ===== 导出 =====
+function openExportModal() { document.getElementById('exportModal').classList.add('active'); }
+function closeExportModal() { document.getElementById('exportModal').classList.remove('active'); }
+
+function doExport(type) {
+    closeExportModal();
+    if (type === 'xlsx') {
+        window.location.href = '/api/export/xlsx';
+    } else if (type === 'csv') {
+        window.location.href = '/api/export/csv';
+    } else if (type === 'pdf') {
+        window.print();
+    }
+}
+
+// ===== 启动 =====
+render();
+</script>
+</body>
+</html>
